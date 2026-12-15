@@ -34,7 +34,11 @@ fs.mkdirSync('reports/visual',{recursive:true});
   await page.keyboard.press('Tab');await page.keyboard.press('Tab');const focused=await page.evaluate(()=>document.activeElement.matches(':focus-visible')&&getComputedStyle(document.activeElement).outlineStyle!=='none');assert(focused,'keyboard focus must remain visible');await page.evaluate(()=>document.activeElement.blur());
   assert.equal(await page.locator('.toc-group[open]').count(),0);
   const photoIds=await page.locator('#homeView .editorial-picture img').evaluateAll(els=>els.map(x=>new URL(x.currentSrc).pathname.split('/').pop()));
-  assert.deepEqual(photoIds,(width<=640?['night-640.webp','morning-640.webp','study-640.webp','care-640.webp']:['night-1280.webp','morning-960.webp','study-960.webp','care-960.webp']));
+  assert.deepEqual(photoIds,[width<=640?'night-640.webp':'night-1280.webp',width<=759?'morning-r2-640.webp':'morning-r2-960.webp',width<=759?'study-r2-640.webp':'study-r2-960.webp',width<=640?'care-640.webp':'care-960.webp']);
+  const frames=await page.locator('.journey-card .editorial-picture img').evaluateAll(els=>els.map(e=>({natural:e.naturalWidth/e.naturalHeight,display:e.clientWidth/e.clientHeight,fit:getComputedStyle(e).objectFit})));
+  for(const frame of frames){assert(Math.abs(frame.natural-(width<=759?4/3:16/9))<.01,'source aspect ratio');assert(Math.abs(frame.display-frame.natural)<.025,'secondary cropping');assert.equal(frame.fit,'contain');}
+  if(width===390){await page.locator('.journey-grid').screenshot({path:'reports/visual/journeys-390.png',animations:'disabled'});}
+
   await page.evaluate(()=>scrollTo(0,0));
   const header=await page.locator('.home-header').boundingBox(),brand=await page.locator('.home-header .brand').boundingBox();
   assert(brand.x>=0&&brand.x+brand.width<=width+1&&brand.y>=header.y&&brand.y+brand.height<=header.y+header.height+1,'brand clipped');
