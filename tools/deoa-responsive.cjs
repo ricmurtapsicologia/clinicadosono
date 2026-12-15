@@ -6,12 +6,12 @@ fs.mkdirSync('reports/visual',{recursive:true});
 (async()=>{
  const browser=await chromium.launch({headless:true});
  try{
- for(const [width,height] of [[320,568],[390,844],[430,932],[768,1024],[1280,720],[1366,768],[1920,1080],[2560,1440],[844,390]]){
+ for(const [width,height] of [[320,568],[360,800],[390,844],[412,915],[430,932],[768,1024],[1280,720],[1366,768],[1920,1080],[2560,1440],[844,390]]){
   const context=await browser.newContext({viewport:{width,height},reducedMotion:'reduce'}); const page=await context.newPage();
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://localhost:8000/',{waitUntil:'domcontentloaded'});
-  await page.locator('.toc-card').first().waitFor({timeout:30000});
-  assert.equal(await page.locator('.toc-card').count(),28); assert.equal(await page.locator('.toc-group').count(),7); for(const path of ['night-640','night-1280','morning-640','book-640']){const res=await page.request.head('http://localhost:8000/assets/premium/'+path+'.webp');assert(res.ok(),'missing photo '+path)}
+  await page.locator('.toc-card').first().waitFor({state:'attached',timeout:30000});
+  assert.equal(await page.locator('.toc-card').count(),28); assert.equal(await page.locator('.toc-group').count(),7); for(const [name,meta] of Object.entries(JSON.parse(fs.readFileSync('assets/mobile/manifest.json','utf8')))){const res=await page.request.head('http://localhost:8000/assets/mobile/'+name);assert(res.ok(),'missing photo '+name);const digest=require('node:crypto').createHash('sha256').update(fs.readFileSync('assets/mobile/'+name)).digest('hex');assert.equal(digest,meta.sha256);}
   await page.waitForFunction(()=>document.querySelector('.cover-photo')?.naturalWidth>0);
   await page.waitForFunction(()=>{const link=document.querySelector('link[rel="stylesheet"][href="assets/design/fonts.css"]');return link?.media==='all'&&!!link.sheet});
   await page.evaluate(async()=>{await Promise.all([document.fonts.load('600 32px "Cormorant Garamond"'),document.fonts.load('400 16px Inter')]);await document.fonts.ready;});
@@ -26,16 +26,29 @@ fs.mkdirSync('reports/visual',{recursive:true});
   const copy=await page.locator('.hero-copy').boundingBox(), cover=await page.locator('.cover').boundingBox();
   assert(copy&&cover);
   if(width>=760) assert(copy.x+copy.width<=cover.x+1,'desktop: copy must be left of photo');
-  else assert(copy.y+copy.height<=cover.y+1,'mobile: copy must precede photo');
-  for(const photo of await page.locator('.journey-card img').all()){await photo.scrollIntoViewIfNeeded();await photo.evaluate(img=>img.decode());assert(await photo.evaluate(img=>img.naturalWidth>0));}
+  else assert(cover.y+cover.height<=copy.y+1,'mobile: photo must precede copy');
+  for(const photo of await page.locator('#homeView .editorial-picture img').all()){await photo.scrollIntoViewIfNeeded();await photo.evaluate(img=>img.decode());assert(await photo.evaluate(img=>img.naturalWidth>0));}
+  assert.equal(await page.locator('#homeView svg.cover-art,#homeView svg.patient-art').count(),0);
+  assert.equal(await page.locator('.hero .actions a,.hero .actions button').count(),1);
+  const outlines=await page.locator('#homeView a,#homeView button,#homeView input').evaluateAll(els=>els.filter(e=>e.getClientRects().length&&!e.matches(':focus-visible')&&getComputedStyle(e).outlineStyle!=='none'&&parseFloat(getComputedStyle(e).outlineWidth)>0).map(e=>e.id||e.textContent.trim().slice(0,45)));assert.deepEqual(outlines,[],'nonfocused controls must not display focus outline');
+  await page.keyboard.press('Tab');await page.keyboard.press('Tab');const focused=await page.evaluate(()=>document.activeElement.matches(':focus-visible')&&getComputedStyle(document.activeElement).outlineStyle!=='none');assert(focused,'keyboard focus must remain visible');await page.evaluate(()=>document.activeElement.blur());
+  assert.equal(await page.locator('.toc-group[open]').count(),0);
+  const photoIds=await page.locator('#homeView .editorial-picture img').evaluateAll(els=>els.map(x=>new URL(x.currentSrc).pathname.split('/').pop()));
+  assert.deepEqual(photoIds,(width<=640?['night-640.webp','morning-640.webp','study-640.webp','care-640.webp']:['night-1280.webp','morning-960.webp','study-960.webp','care-960.webp']));
   await page.evaluate(()=>scrollTo(0,0));
+  const header=await page.locator('.home-header').boundingBox(),brand=await page.locator('.home-header .brand').boundingBox();
+  assert(brand.x>=0&&brand.x+brand.width<=width+1&&brand.y>=header.y&&brand.y+brand.height<=header.y+header.height+1,'brand clipped');
+  if(width<760){const b=await page.locator('#homeMenuBtn').boundingBox();assert(b.x>=brand.x+brand.width&&b.x+b.width<=width+1,'mobile menu overlaps');await page.locator('#homeMenuBtn').click();assert(await page.locator('#homeNav').isVisible());await page.keyboard.press('Escape');assert(!(await page.locator('#homeNav').isVisible()));}
+  const clipped=await page.locator('#homeView .hero-copy,#heroTitle,.hero .actions,.home-stats,.journey-card').evaluateAll(els=>els.filter(e=>{const r=e.getBoundingClientRect();return r.left< -1||r.right>innerWidth+1||e.scrollWidth>e.clientWidth+2}).map(e=>e.className||e.id));
+  assert.deepEqual(clipped,[],'clipped mobile elements');
+  await page.screenshot({path:'reports/visual/fold-'+width+'x'+height+'.png',fullPage:false,animations:'disabled'});
   await page.screenshot({path:'reports/visual/home-'+width+'x'+height+'.png',fullPage:true,animations:'disabled'});
   if(width===390||width===1366){const home=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();console.log('Home accessibility:',JSON.stringify(home.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target)}))));assert.equal(home.violations.filter(v=>['critical','serious'].includes(v.impact)).length,0,'home accessibility violations');}
-  await page.locator('.hero-copy a[href="#pacientes"]').click();
+  await page.locator('.hero .actions a[href="#jornadas"]').click();await page.waitForURL('**/#jornadas');await page.locator('.journey-card[href="#pacientes"]').click();
   await page.waitForURL('**/#pacientes');
   assert(await page.locator('#patientTitle').isVisible());
   assert(await page.locator('#homeView').isVisible());
-  await page.locator('.home-nav a[href="#sumario"]').click();
+  if(width<760)await page.locator('#homeMenuBtn').click();await page.locator('.home-nav a[href="#sumario"]').click();
   await page.waitForURL('**/#sumario');
   assert(await page.locator('#homeView').isVisible());
   await page.locator('#homeSearch').fill('insônia');
@@ -44,7 +57,7 @@ fs.mkdirSync('reports/visual',{recursive:true});
   const overflow=()=>page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
   assert.equal(await overflow(),false,'home horizontal overflow '+width);
   const chapters=await page.locator('.toc-card').evaluateAll(els=>els.map(a=>a.hash));
-  await page.locator('.toc-card').first().focus();
+  await page.locator('.toc-group summary').first().click();assert.equal(await page.locator('.toc-group[open]').count(),1);await page.locator('.toc-card').first().focus();
   await page.keyboard.press('Enter');
   await page.locator('#readerView.active').waitFor();
   assert(await page.locator('#article').innerText());

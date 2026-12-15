@@ -1,0 +1,82 @@
+{
+  "night-640.webp": {
+    "pexels_id": 28500445,
+    "source": "https://images.pexels.com/photos/28500445/pexels-photo-28500445.jpeg?auto=compress&cs=tinysrgb&w=1800",
+    "size": [
+      640,
+      400
+    ],
+    "sha256": "a572d1e2e77079b543fcee59bcc447dadb31f67857fe9d625e2fd651eaa1c6a7",
+    "bytes": 9200
+  },
+  "night-1280.webp": {
+    "pexels_id": 28500445,
+    "source": "https://images.pexels.com/photos/28500445/pexels-photo-28500445.jpeg?auto=compress&cs=tinysrgb&w=1800",
+    "size": [
+      1280,
+      800
+    ],
+    "sha256": "137a4758c60c264f71ab75aa5d5412592eba1b143d0703dc438bd1a262aab4a9",
+    "bytes": 28722
+  },
+  "morning-640.webp": {
+    "pexels_id": 10069258,
+    "source": "https://images.pexels.com/photos/10069258/pexels-photo-10069258.jpeg?auto=compress&cs=tinysrgb&w=1800",
+    "size": [
+      640,
+      360
+    ],
+    "sha256": "b6122b2eb0a60bcae6bdfe12c321e7c68916fad8f91cc304bd8bca5d05379e41",
+    "bytes": 11854
+  },
+  "morning-960.webp": {
+    "pexels_id": 10069258,
+    "source": "https://images.pexels.com/photos/10069258/pexels-photo-10069258.jpeg?auto=compress&cs=tinysrgb&w=1800",
+    "size": [
+      960,
+      540
+    ],
+    "sha256": "2f2585cdc8cd43df6def3d6efed20039c2f50ab7365d7e8e38539df234224712",
+    "bytes": 20354
+  },
+  "study-640.webp": {
+    "pexels_id": 6550408,
+    "source": "https://images.pexels.com/photos/6550408/pexels-photo-6550408.jpeg?auto=compress&cs=tinysrgb&w=1800",
+    "size": [
+      640,
+      360
+    ],
+    "sha256": "8b516e5b4509c02a1af27b2438730bc93108597091010b63de24fdb462c32690",
+    "bytes": 12200
+  },
+  "study-960.webp": {
+    "pexels_id": 6550408,
+    "source": "https://images.pexels.com/photos/6550408/pexels-photo-6550408.jpeg?auto=compress&cs=tinysrgb&w=1800",
+    "size": [
+      960,
+      540
+    ],
+    "sha256": "55c849d39c2bbd0c6af88fed8d0d0e64b9b0a1d4f615a50efa000e23eaf25975",
+    "bytes": 22262
+  },
+  "care-640.webp": {
+    "pexels_id": 3958372,
+    "source": "https://images.pexels.com/photos/3958372/pexels-photo-3958372.jpeg?auto=compress&cs=tinysrgb&w=1800",
+    "size": [
+      640,
+      480
+    ],
+    "sha256": "4ccadcada99bed812ee8367fc990bfc31120fc5459f91740d33627c85aff89b3",
+    "bytes": 14606
+  },
+  "care-960.webp": {
+    "pexels_id": 3958372,
+    "source": "https://images.pexels.com/photos/3958372/pexels-photo-3958372.jpeg?auto=compress&cs=tinysrgb&w=1800",
+    "size": [
+      960,
+      720
+    ],
+    "sha256": "7c9e48b98bbb3a79cff14f48daa262b827db6385d75d2d114dbad88bc0a30a46",
+    "bytes": 24342
+  }
+}
