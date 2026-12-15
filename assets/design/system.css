@@ -1,0 +1,74 @@
+/* Clínica do Sono — Blueprint 1.3, ponto 3. Design tokens are canonical. */
+:root {
+  --midnight:#141C30; --deep-slate:#34445D; --champagne:#D5B88E; --lavender:#E4DFEB; --ivory:#F8F3E9;
+  --bg:var(--ivory); --paper:#fffdf9; --ink:var(--midnight); --brand:var(--midnight); --brand2:var(--deep-slate); --muted:#50596a; --accent:#76522c; --line:#cfc7ba; --soft:var(--lavender);
+  --font-display:"Cormorant Garamond",Georgia,"Times New Roman",serif;
+  --font-text:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --s1:8px; --s2:16px; --s3:24px; --s4:32px; --s5:40px; --s6:48px; --s8:64px;
+  --radius:16px; --shadow:0 8px 24px #141c3012; --reading-measure:72ch;
+  --control-border:#747c8a; --focus:#80552b; --motion:150ms;
+}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-text);line-height:1.65}
+button,input,select,textarea,.audio-guide,.article table,.reader-options button,.hero-reading button,.audio-timeline{font-family:var(--font-text)}
+h1,h2,h3,.brand,.section-title,.journey-title,.journey-copy h3,.reader-head h1,.article h2,.article h3,.stat strong,.cover-title,.cover-subtitle,.patient-panel h2{font-family:var(--font-display)}
+#homeView .topbar{background:var(--ivory);padding-block:var(--s1);gap:var(--s1);min-height:72px}
+#homeView .brand{font-family:var(--font-display);font-size:clamp(1.25rem,2.4vw,1.55rem);font-weight:700;color:var(--midnight)}
+.home-nav{gap:var(--s1)}.home-nav .iconbtn{color:var(--deep-slate);padding:var(--s1)}
+#homeView .hero{background:var(--midnight);color:var(--ivory);gap:var(--s5);padding:var(--s6);margin:var(--s3) auto 0;border-radius:var(--radius);box-shadow:var(--shadow)}
+#heroTitle{font-family:var(--font-display);font-weight:600;font-size:clamp(3rem,5vw,5rem);line-height:1.02;letter-spacing:-.025em;margin:var(--s2) 0;color:var(--ivory)}
+.hero-kicker{color:var(--champagne)}#homeView .hero-lead{color:#e0e3ea;margin:0 0 var(--s3);max-width:65ch}
+#homeView .hero .actions{gap:var(--s1);margin-top:var(--s3)}
+.btn.primary,.audio-btn.play,#homeView .hero .btn.primary{background:var(--champagne);border:1px solid var(--champagne);color:var(--midnight)}
+.btn.secondary,.iconbtn,.reader-options button,.audio-btn.stop,.search,.home-search input{border-color:var(--control-border)}
+#homeView .hero .btn.secondary{border-color:var(--champagne);color:var(--ivory)}
+.btn,.iconbtn,.reader-options button,.audio-btn{border-radius:8px;min-height:44px;padding:var(--s1) var(--s2)}
+.hero-reading{gap:var(--s1) var(--s2);margin-top:var(--s2)}.hero-reading button{color:var(--champagne);padding:var(--s1) 0}
+#homeView .hero .book-stats{margin-top:var(--s2);padding:var(--s2) 0;border-color:#758096}
+#homeView .hero .stat{padding:var(--s1);border-right-color:#758096}
+#homeView .hero .stat:last-child{border-right:0}
+#homeView .hero .stat strong{color:var(--ivory);font-family:var(--font-display)}
+#homeView .hero .stat span{color:#e1e5ef}
+#homeView .hero-edition{margin:var(--s2) 0 0;color:#e1e5ef}
+#homeView .cover{background:var(--deep-slate);border-radius:var(--radius)}
+.cover-caption{padding:var(--s4) var(--s3) var(--s3);background:linear-gradient(0deg,#141c30 4%,#141c30e8 58%,#141c3000 100%);color:var(--ivory)}
+.cover-caption .eyebrow{color:var(--champagne)}.cover-title,.cover-subtitle{color:var(--ivory)}
+.section{padding:var(--s4) var(--s4)}#jornadas{padding-top:var(--s6);padding-bottom:var(--s4)}
+#jornadas>p{margin:var(--s1) auto var(--s3)}
+.journey-grid{gap:var(--s3)}.journey-card,.patient-panel,.toc-card{border-radius:var(--radius);box-shadow:var(--shadow)}
+.journey-copy{padding:var(--s3);min-height:176px}.journey-copy h3{font-size:clamp(1.9rem,3vw,2.35rem);font-weight:600;margin:0 0 var(--s1)}
+.journey-copy p{margin:0 0 var(--s2)}.journey-copy strong{color:var(--deep-slate)}
+#pacientes .patient-panel{background:var(--lavender);padding:var(--s4);gap:var(--s3)}
+.patient-panel a{color:var(--deep-slate)}.patient-panel h2,.section-title,.journey-title{font-weight:600;font-size:clamp(2.25rem,3.6vw,3.2rem);line-height:1.12}
+#sumario .section-title{padding-top:var(--s4)}
+.toc-group{margin:var(--s3) 0 var(--s4)}.toc-group h3{font-family:var(--font-text);padding-bottom:var(--s1);margin:0 0 var(--s2)}
+.group-grid{gap:var(--s2)}.toc-card{padding:var(--s2);border:1px solid var(--line);border-left:3px solid var(--deep-slate);box-shadow:none}
+.toc-group:nth-child(3n+2) .toc-card{border-left-color:#96764d}.toc-group:nth-child(3n+3) .toc-card{border-left-color:#82778f}
+.toc-card h3{font-family:var(--font-text);font-weight:650}.toc-card small{color:var(--accent)}
+.reader-shell{max-width:980px;padding:var(--s3) var(--s2) var(--s8)}
+.reader-head,.reader-options,.reader-nav{max-width:100%;margin-inline:auto}
+.reader-head h1{font-family:var(--font-display);font-weight:600;font-size:clamp(2.4rem,5vw,4rem);line-height:1.08}
+.reader-options{gap:var(--s1);margin-block:var(--s2) var(--s3)}
+.article{font-family:var(--font-text);font-size:calc(1.06rem * var(--reader-scale));line-height:1.8;max-inline-size:calc(var(--reading-measure) + 2 * var(--s5));margin-inline:auto;padding:var(--s5);box-shadow:var(--shadow);background:var(--paper);color:var(--ink);border-radius:var(--radius)}
+.article h2,.article h3{font-family:var(--font-display);font-weight:650;line-height:1.2}
+.article h2{font-size:1.9em}.article h3{font-size:1.35em}
+.article .question-heading{color:var(--accent)}
+.article .table-scroll{max-inline-size:100%}.article .abnt-refs li{line-height:1.65}
+.audio-guide{padding:var(--s2);background:var(--soft);border-color:var(--line);border-radius:var(--radius)}
+.audio-guide-icon{background:var(--brand);color:var(--paper)}.audio-guide-kicker{color:var(--accent)}
+.audio-timeline input{accent-color:var(--brand2)}.section-heading+p{border-color:var(--brand2)}
+#homeView .footer,.footer{background:var(--midnight);color:#e1e5ef;padding:var(--s5) var(--s2);margin-top:var(--s3)}
+#homeView .footer strong,#homeView .footer .footer-sub,#homeView .photo-credits a,.footer strong,.footer .footer-sub{color:var(--ivory)}
+#homeView .photo-credits summary{color:var(--champagne)}
+button,a,input,[tabindex]:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.hero a:focus-visible,.hero button:focus-visible,.footer a:focus-visible,.footer summary:focus-visible{outline-color:var(--champagne)}
+.toc-card,.journey-card,.btn,.iconbtn{transition:background-color var(--motion) ease,border-color var(--motion) ease,box-shadow var(--motion) ease}
+.toc-card:hover{transform:none;box-shadow:var(--shadow)}
+.ui-icon{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+body.dark-reader[data-page=reader]{--bg:var(--midnight);--paper:#202b42;--ink:var(--ivory);--brand:var(--ivory);--brand2:#d4d9e5;--accent:var(--champagne);--muted:#cbd2de;--line:#5c6981;--soft:#34445D;--control-border:#9aa6b8;--focus:var(--champagne);--shadow:none;color-scheme:dark}
+.dark-reader[data-page=reader] .btn.primary,.dark-reader[data-page=reader] .audio-btn.play{background:var(--champagne);color:var(--midnight)}
+.dark-reader[data-page=reader] .audio-guide-icon{background:var(--champagne);color:var(--midnight)}
+@media(max-width:950px){#homeView .hero{gap:var(--s3);padding:var(--s4)}#heroTitle{font-size:clamp(2.7rem,5.6vw,4rem)}}
+@media(max-width:759px){#homeView .topbar{min-height:64px}#homeView .brand{font-size:1.25rem}#homeView .hero{width:calc(100% - var(--s4));padding:var(--s3);gap:var(--s3);margin-top:var(--s2)}#heroTitle{font-size:clamp(2.6rem,9vw,3.7rem);margin:var(--s2) 0}.section{padding:var(--s3) var(--s2)}#jornadas{padding-block:var(--s4)}.journey-grid{gap:var(--s2)}.journey-copy{min-height:0;padding:var(--s2)}#pacientes .patient-panel{padding:var(--s3)}.reader-shell{padding-inline:var(--s1)}.article{padding:var(--s2);font-size:calc(1rem * var(--reader-scale))}.reader-options button{padding:var(--s1)}.home-nav .iconbtn{padding:var(--s1)}}
+@media(max-width:360px){#homeView .hero{width:calc(100% - var(--s2));padding:var(--s2)}#heroTitle{font-size:2.55rem}#homeView .brand{font-size:1.1rem}.home-nav{gap:0}.home-nav .iconbtn{padding:var(--s1)}.stat strong{font-size:1.2rem}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+@media print{.article{font-family:Georgia,serif;font-size:11pt!important;line-height:1.5;color:#111!important;background:#fff!important;padding:0;max-inline-size:none}.footer{background:#fff!important;color:#111!important}.footer strong,.footer .footer-sub{color:#111!important}}
