@@ -141,7 +141,7 @@ jobs:
           const fs=require('node:fs');let pass=true;
           for(const p of ['mobile','desktop']){
             const r=JSON.parse(fs.readFileSync('quality-reports/lighthouse-'+p+'.json'));
-            const s=Object.fromEntries(Object.entries(r.categories).map(([k,v])=>[k,Math.round(v.score*100)]));console.log(p,s);
+            const s=Object.fromEntries(Object.entries(r.categories).map(([k,v])=>[k,Math.round(v.score*100)]));console.log(p,s);console.log('METRICS',p,JSON.stringify(Object.fromEntries(['first-contentful-paint','largest-contentful-paint','speed-index','total-blocking-time','cumulative-layout-shift','interactive'].map(k=>[k,r.audits[k]?.numericValue]))));for(const [k,v] of Object.entries(r.audits)){if(v.score!==null&&v.score<0.95)console.log('AUDIT',p,k,v.score,v.displayValue||'',JSON.stringify(v.details?.items||[]).slice(0,3500));}
             if(Object.values(s).some(v=>v<95))pass=false;
           }
           if(!pass)process.exit(1);
