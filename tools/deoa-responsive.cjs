@@ -30,6 +30,8 @@ fs.mkdirSync('reports/visual',{recursive:true});
   for(const photo of await page.locator('#homeView .editorial-picture img').all()){await photo.scrollIntoViewIfNeeded();await photo.evaluate(img=>img.decode());assert(await photo.evaluate(img=>img.naturalWidth>0));}
   assert.equal(await page.locator('#homeView svg.cover-art,#homeView svg.patient-art').count(),0);
   assert.equal(await page.locator('.hero .actions a,.hero .actions button').count(),1);
+  const outlines=await page.locator('#homeView a,#homeView button,#homeView input').evaluateAll(els=>els.filter(e=>e.getClientRects().length&&!e.matches(':focus-visible')&&getComputedStyle(e).outlineStyle!=='none'&&parseFloat(getComputedStyle(e).outlineWidth)>0).map(e=>e.id||e.textContent.trim().slice(0,45)));assert.deepEqual(outlines,[],'nonfocused controls must not display focus outline');
+  await page.keyboard.press('Tab');await page.keyboard.press('Tab');const focused=await page.evaluate(()=>document.activeElement.matches(':focus-visible')&&getComputedStyle(document.activeElement).outlineStyle!=='none');assert(focused,'keyboard focus must remain visible');await page.evaluate(()=>document.activeElement.blur());
   assert.equal(await page.locator('.toc-group[open]').count(),0);
   const photoIds=await page.locator('#homeView .editorial-picture img').evaluateAll(els=>els.map(x=>new URL(x.currentSrc).pathname.split('/').pop()));
   assert.deepEqual(photoIds,(width<=640?['night-640.webp','morning-640.webp','study-640.webp','care-640.webp']:['night-1280.webp','morning-960.webp','study-960.webp','care-960.webp']));
