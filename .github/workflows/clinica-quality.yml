@@ -1,0 +1,117 @@
+name: Clínica do Sono — regressão e Lighthouse
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - 'payload*/**'
+      - 'audio/**'
+      - 'assets/**'
+      - '.github/workflows/clinica-quality.yml'
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Integridade do livro e dos áudios
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import re, base64, gzip, json
+          from pathlib import Path
+          h = Path("index.html").read_text()
+          names = re.search(r"const names=\[(.*?)\]", h).group(1)
+          files = re.findall(r"'([^']+)'", names)
+          old = "".join("".join(Path(n).read_text().split()) for n in files)
+          combined = Path("payload4/book-20261215.b64").read_text().strip()
+          assert old == combined and len(combined) == 90432
+          docs = json.loads(gzip.decompress(base64.b64decode(combined, validate=True)))
+          chapters = [d for d in docs if isinstance(d.get("num"), int) and 1 <= d["num"] <= 28]
+          assert sorted(d["num"] for d in chapters) == list(range(1,29))
+          for n in range(1,29):
+              p = Path(f"audio/n3/chapter-{n:02}.mp3")
+              assert p.is_file() and p.stat().st_size > 1000, str(p)
+          assert 'id="homeView" class="appview active"' in h
+          assert len(re.findall(r"<details><summary><span>0[1-6]</span>",h)) == 6
+          assert "/7749049/" in h and "/7176320/" in h
+          print("PASS: conteúdo idêntico, 28 capítulos descomprimidos, 28 arquivos de áudio presentes.")
+          PY
+      - name: Instalar ferramentas de teste
+        run: |
+          npm install --no-save --package-lock=false playwright@1.52.0 lighthouse@12.6.0
+          npx playwright install --with-deps chromium
+      - name: Smoke e regressão em navegador
+        shell: bash
+        run: |
+          mkdir -p quality-reports
+          python3 -m http.server 4173 --bind 127.0.0.1 > quality-reports/server.log 2>&1 &
+          cat > smoke.cjs <<'JS'
+          const assert=require('node:assert/strict');
+          const {chromium}=require('playwright');
+          (async()=>{
+            const b=await chromium.launch({headless:true});
+            const root='http://127.0.0.1:4173/';
+            for(const width of [320,390,768,1440]){
+              const p=await b.newPage({viewport:{width,height:900}});
+              const errors=[]; p.on('pageerror',e=>errors.push(e.message));
+              let bookRequests=0;p.on('request',r=>{if(r.url().includes('/payload'))bookRequests++});
+              await p.goto(root);
+              await p.locator('#heroTitle').waitFor({state:'visible'});
+              assert.equal(bookRequests,0,'home depende do livro');
+              assert.equal(await p.locator('.patient-modules details').count(),6);
+              assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'overflow em '+width);
+              await p.screenshot({path:'quality-reports/home-'+width+'.png',fullPage:true});
+              await p.goto(root+'#pacientes');
+              await p.locator('.patient-modules summary').first().click();
+              assert.equal(await p.locator('.patient-modules details').first().getAttribute('open'),'');
+              await p.goto(root+'#sumario');
+              await p.locator('.toc-card').first().waitFor({state:'visible',timeout:30000}).catch(async()=>{await p.locator('.toc-group').first().locator('summary').click();await p.locator('.toc-card').first().waitFor()});
+              assert.equal(await p.locator('.toc-card').count(),28);
+              await p.locator('#homeSearch').fill('insonia');
+              await p.locator('#homeResults .home-result').first().waitFor();
+              await p.locator('#startBtn').click();
+              await p.locator('#readerView.active #article').waitFor();
+              await p.locator('#favoriteToggle').click();
+              assert.equal(await p.locator('#favoriteToggle').getAttribute('aria-pressed'),'true');
+              await p.locator('#fontUp').click();
+              await p.locator('#themeToggle').click();
+              await p.locator('#next').click();
+              await p.locator('#prev').click();
+              await p.screenshot({path:'quality-reports/reader-'+width+'.png',fullPage:false});
+              assert.deepEqual(errors,[]);
+              await p.close();
+            }
+            const p=await b.newPage();
+            await p.route('**/payload*/**',r=>r.abort());
+            await p.goto(root+'#sumario');
+            await p.locator('#retryLibrary').waitFor({state:'visible'});
+            await p.goto(root+'#pacientes');
+            await p.locator('#patientTitle').waitFor({state:'visible'});
+            await b.close();
+            console.log('PASS: desktop/mobile, falha do livro isolada, pesquisa e leitor.');
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+          node smoke.cjs
+          export CHROME_PATH="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+          npx lighthouse http://127.0.0.1:4173/ --chrome-flags="--headless --no-sandbox" --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=quality-reports/lighthouse-mobile.json --quiet
+          npx lighthouse http://127.0.0.1:4173/ --preset=desktop --chrome-flags="--headless --no-sandbox" --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=quality-reports/lighthouse-desktop.json --quiet
+          node - <<'JS'
+          for(const f of ['mobile','desktop']){
+            const r=require('./quality-reports/lighthouse-'+f+'.json');
+            console.log(f,Object.fromEntries(Object.entries(r.categories).map(([k,v])=>[k,Math.round(v.score*100)])));
+          }
+          JS
+      - name: Evidências
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: clinica-quality
+          path: quality-reports
+          retention-days: 7
