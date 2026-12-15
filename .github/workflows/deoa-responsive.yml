@@ -2,7 +2,7 @@ name: DEOA smoke and responsive E2E
 on:
   pull_request:
     branches: [main]
-    paths: ['index.html', 'payload3/**', 'payload4/**', 'audio/**', 'assets/premium/**', '.github/workflows/deoa-responsive.yml', 'tools/deoa-responsive.cjs', 'tools/vendor-premium-images.py']
+    paths: ['index.html', 'payload3/**', 'payload4/**', 'audio/**', 'assets/premium/**', 'assets/design/**', '.github/workflows/deoa-responsive.yml', 'tools/deoa-responsive.cjs', 'tools/vendor-premium-images.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,7 +31,7 @@ jobs:
           export CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
           npx lighthouse http://localhost:8001/ --quiet --chrome-flags="--headless --no-sandbox" --output=json --output-path=reports/mobile.json
           npx lighthouse http://localhost:8001/ --quiet --preset=desktop --chrome-flags="--headless --no-sandbox" --output=json --output-path=reports/desktop.json
-          node -e "for(const f of ['mobile','desktop']){const c=require('./reports/'+f+'.json').categories; console.log(f, Object.fromEntries(Object.entries(c).map(([k,v])=>[k,Math.round(v.score*100)]))); for(const k of ['performance','accessibility','best-practices','seo']) if(c[k].score<.95) process.exitCode=1;}"
+          node -e "for(const f of ['mobile','desktop']){const c=require('./reports/'+f+'.json').categories; console.log('AUDIT',f,Object.fromEntries(['first-contentful-paint','largest-contentful-paint','total-blocking-time','cumulative-layout-shift','speed-index','render-blocking-insight','font-display-insight','lcp-breakdown-insight'].filter(k=>require('./reports/'+f+'.json').audits[k]).map(k=>[k,require('./reports/'+f+'.json').audits[k].displayValue||require('./reports/'+f+'.json').audits[k].score]))); console.log(f, Object.fromEntries(Object.entries(c).map(([k,v])=>[k,Math.round(v.score*100)]))); for(const k of ['performance','accessibility','best-practices','seo']) if(c[k].score<.95) process.exitCode=1;}"
       - uses: actions/upload-artifact@v5
         if: always()
         with:

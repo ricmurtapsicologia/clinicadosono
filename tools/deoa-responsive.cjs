@@ -13,14 +13,23 @@ fs.mkdirSync('reports/visual',{recursive:true});
   await page.locator('.toc-card').first().waitFor({timeout:30000});
   assert.equal(await page.locator('.toc-card').count(),28); assert.equal(await page.locator('.toc-group').count(),7); for(const path of ['night-640','night-1280','morning-640','book-640']){const res=await page.request.head('http://localhost:8000/assets/premium/'+path+'.webp');assert(res.ok(),'missing photo '+path)}
   await page.waitForFunction(()=>document.querySelector('.cover-photo')?.naturalWidth>0);
-  assert.equal(await page.locator('.hero').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(16, 24, 40)');
+  await page.waitForFunction(()=>{const link=document.querySelector('link[rel="stylesheet"][href="assets/design/fonts.css"]');return link?.media==='all'&&!!link.sheet});
+  await page.evaluate(async()=>{await Promise.all([document.fonts.load('600 32px "Cormorant Garamond"'),document.fonts.load('400 16px Inter')]);await document.fonts.ready;});
+  const system=await page.evaluate(()=>{const root=getComputedStyle(document.documentElement), hero=getComputedStyle(document.querySelector('.hero')), title=getComputedStyle(document.querySelector('#heroTitle')), cta=getComputedStyle(document.querySelector('.hero .btn.primary')),footer=getComputedStyle(document.querySelector('#homeView .footer'));return {palette:['--midnight','--deep-slate','--champagne','--lavender','--ivory'].map(n=>root.getPropertyValue(n).trim().toUpperCase()),spacing:['--s1','--s2','--s3','--s4','--s5','--s6','--s8'].map(n=>root.getPropertyValue(n).trim()),hero:hero.backgroundColor,footer:footer.backgroundColor,cta:cta.backgroundColor,body:getComputedStyle(document.body).backgroundColor,heading:title.fontFamily,text:getComputedStyle(document.body).fontFamily,fonts:[...document.fonts].map(f=>({family:f.family,status:f.status}))}});
+  assert.deepEqual(system.palette,['#141C30','#34445D','#D5B88E','#E4DFEB','#F8F3E9']);
+  assert.deepEqual(system.spacing,['8px','16px','24px','32px','40px','48px','64px']);
+  assert.equal(system.hero,'rgb(20, 28, 48)');assert.equal(system.footer,system.hero);assert.equal(system.cta,'rgb(213, 184, 142)');assert.equal(system.body,'rgb(248, 243, 233)');
+  assert(system.heading.includes('Cormorant Garamond'));assert(system.text.includes('Inter'));assert(system.fonts.some(f=>f.family.includes('Cormorant Garamond')&&f.status==='loaded'));assert(system.fonts.some(f=>f.family.includes('Inter')&&f.status==='loaded'));
+  console.log('Design system PASS',width,height);
+
+  assert.equal(await page.locator('.hero').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(20, 28, 48)');
   const copy=await page.locator('.hero-copy').boundingBox(), cover=await page.locator('.cover').boundingBox();
   assert(copy&&cover);
   if(width>=760) assert(copy.x+copy.width<=cover.x+1,'desktop: copy must be left of photo');
   else assert(copy.y+copy.height<=cover.y+1,'mobile: copy must precede photo');
   for(const photo of await page.locator('.journey-card img').all()){await photo.scrollIntoViewIfNeeded();await photo.evaluate(img=>img.decode());assert(await photo.evaluate(img=>img.naturalWidth>0));}
   await page.evaluate(()=>scrollTo(0,0));
-  await page.screenshot({path:'reports/visual/home-'+width+'x'+height+'.png',fullPage:false,animations:'disabled'});
+  await page.screenshot({path:'reports/visual/home-'+width+'x'+height+'.png',fullPage:true,animations:'disabled'});
   if(width===390||width===1366){const home=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();console.log('Home accessibility:',JSON.stringify(home.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target)}))));assert.equal(home.violations.filter(v=>['critical','serious'].includes(v.impact)).length,0,'home accessibility violations');}
   await page.locator('.hero-copy a[href="#pacientes"]').click();
   await page.waitForURL('**/#pacientes');
@@ -39,6 +48,9 @@ fs.mkdirSync('reports/visual',{recursive:true});
   await page.keyboard.press('Enter');
   await page.locator('#readerView.active').waitFor();
   assert(await page.locator('#article').innerText());
+  const reading=await page.locator('#article').evaluate(el=>{const c=getComputedStyle(el),r=document.createElement('span');r.style.cssText='position:absolute;visibility:hidden;width:72ch;font:inherit';el.append(r);const measure=r.getBoundingClientRect().width;r.remove();return {content:el.clientWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight),measure,font:c.fontFamily}});
+  assert(reading.font.includes('Inter'));assert(reading.content<=reading.measure+3,'reading measure exceeds 72ch');
+
   assert.equal(await overflow(),false,'reader horizontal overflow '+width);
   await page.locator('#fontUp').click(); assert.equal(await page.evaluate(()=>localStorage.getItem('tcci.font')),'1.1'); await page.locator('#themeToggle').click(); assert(await page.locator('body').evaluate(el=>el.classList.contains('dark-reader'))); await page.locator('#themeToggle').click(); await page.locator('#favoriteToggle').click(); assert.equal(await page.locator('#favoriteToggle').getAttribute('aria-pressed'),'true'); await page.locator('#favoriteToggle').click(); await page.locator('#menuBtn').click();
   assert(await page.locator('#menuSearch').isVisible());
