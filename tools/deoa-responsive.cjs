@@ -1,6 +1,8 @@
 const { chromium } = require('playwright');
 const { AxeBuilder } = require('@axe-core/playwright');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+fs.mkdirSync('reports/visual',{recursive:true});
 (async()=>{
  const browser=await chromium.launch({headless:true});
  try{
@@ -10,6 +12,16 @@ const assert = require('node:assert/strict');
   await page.goto('http://localhost:8000/',{waitUntil:'domcontentloaded'});
   await page.locator('.toc-card').first().waitFor({timeout:30000});
   assert.equal(await page.locator('.toc-card').count(),28); assert.equal(await page.locator('.toc-group').count(),7); for(const path of ['night-640','night-1280','morning-640','book-640']){const res=await page.request.head('http://localhost:8000/assets/premium/'+path+'.webp');assert(res.ok(),'missing photo '+path)}
+  await page.waitForFunction(()=>document.querySelector('.cover-photo')?.naturalWidth>0);
+  assert.equal(await page.locator('.hero').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(16, 24, 40)');
+  const copy=await page.locator('.hero-copy').boundingBox(), cover=await page.locator('.cover').boundingBox();
+  assert(copy&&cover);
+  if(width>=760) assert(copy.x+copy.width<=cover.x+1,'desktop: copy must be left of photo');
+  else assert(copy.y+copy.height<=cover.y+1,'mobile: copy must precede photo');
+  for(const photo of await page.locator('.journey-card img').all()){await photo.scrollIntoViewIfNeeded();await photo.evaluate(img=>img.decode());assert(await photo.evaluate(img=>img.naturalWidth>0));}
+  await page.evaluate(()=>scrollTo(0,0));
+  await page.screenshot({path:'reports/visual/home-'+width+'x'+height+'.png',fullPage:false,animations:'disabled'});
+  if(width===390||width===1366){const home=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();console.log('Home accessibility:',JSON.stringify(home.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target)}))));assert.equal(home.violations.filter(v=>['critical','serious'].includes(v.impact)).length,0,'home accessibility violations');}
   await page.locator('.hero-copy a[href="#pacientes"]').click();
   await page.waitForURL('**/#pacientes');
   assert(await page.locator('#patientTitle').isVisible());
