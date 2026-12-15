@@ -78,5 +78,65 @@
     ],
     "sha256": "7c9e48b98bbb3a79cff14f48daa262b827db6385d75d2d114dbad88bc0a30a46",
     "bytes": 24342
+  },
+  "morning-r2-640.webp": {
+    "pexels_id": 10069258,
+    "source": "https://images.pexels.com/photos/10069258/pexels-photo-10069258.jpeg?auto=compress&cs=tinysrgb&w=1800",
+    "size": [
+      640,
+      480
+    ],
+    "sha256": "7c1ae50f300a1dce9b293e0e398236a3813e5c852b9de3a9e226aa681e062ddc",
+    "bytes": 25688,
+    "centering": [
+      0.4,
+      0.84
+    ],
+    "revision": 2
+  },
+  "morning-r2-960.webp": {
+    "pexels_id": 10069258,
+    "source": "https://images.pexels.com/photos/10069258/pexels-photo-10069258.jpeg?auto=compress&cs=tinysrgb&w=1800",
+    "size": [
+      960,
+      540
+    ],
+    "sha256": "f545960c4c57d3c8da4407ed004d51c80737691b3b1d103a837f29262e192f44",
+    "bytes": 38168,
+    "centering": [
+      0.4,
+      0.84
+    ],
+    "revision": 2
+  },
+  "study-r2-640.webp": {
+    "pexels_id": 6550408,
+    "source": "https://images.pexels.com/photos/6550408/pexels-photo-6550408.jpeg?auto=compress&cs=tinysrgb&w=1800",
+    "size": [
+      640,
+      480
+    ],
+    "sha256": "460bb09a58465ab4ae49181b1bade9a5f93d23be541f1b4c5bb30138b49a26c5",
+    "bytes": 15538,
+    "centering": [
+      0.5,
+      0.57
+    ],
+    "revision": 2
+  },
+  "study-r2-960.webp": {
+    "pexels_id": 6550408,
+    "source": "https://images.pexels.com/photos/6550408/pexels-photo-6550408.jpeg?auto=compress&cs=tinysrgb&w=1800",
+    "size": [
+      960,
+      540
+    ],
+    "sha256": "e2ddd9998890e202c2863af1724f20a732ef28d199169b8fc857f5b47892eff1",
+    "bytes": 24238,
+    "centering": [
+      0.5,
+      0.57
+    ],
+    "revision": 2
   }
 }
