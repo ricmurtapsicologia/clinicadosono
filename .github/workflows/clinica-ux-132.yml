@@ -1,0 +1,143 @@
+name: Clínica do Sono 1.3.2 — gates de regressão
+on:
+  push:
+    branches: ['deoa/ux-1.3.2-20261215']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Acervo imutável e baseline
+        run: |
+          git diff --exit-code 9be365ca45dc3d9d496bf7d13168cc6c9af6fae3 HEAD -- payload3 payload4 audio assets
+          git show 9be365ca45dc3d9d496bf7d13168cc6c9af6fae3:index.html > baseline.html
+          mkdir -p quality-reports
+          python3 - <<'PY'
+          import pathlib,re,base64,gzip,json,hashlib
+          root=pathlib.Path('.')
+          old=(root/'baseline.html').read_text()
+          new=(root/'index.html').read_text()
+          assert re.findall(r'<img\b[^>]*>',old)==re.findall(r'<img\b[^>]*>',new)
+          names=re.findall(r"'([^']+)'",re.search(r'const names=\[(.*?)\]',old).group(1))
+          b=''.join(''.join((root/n).read_text().split()) for n in names)
+          assert len(b)==90432
+          docs=json.loads(gzip.decompress(base64.b64decode(b,validate=True)))
+          chapters=[d for d in docs if 1<=int(d.get('num') or 0)<=28]
+          assert sorted(int(d['num']) for d in chapters)==list(range(1,29))
+          assert len(set(d['part'] for d in chapters))==7
+          assert all(d.get('html','').strip() for d in chapters)
+          paths=[root/n for n in names]+[root/f'audio/n3/chapter-{i:02}.mp3' for i in range(1,29)]
+          assert all(p.is_file() and p.stat().st_size>100 for p in paths)
+          manifest={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
+          (root/'quality-reports/sha256.json').write_text(json.dumps(manifest,indent=2))
+          print('PASS: 28 capítulos descomprimidos, 7 partes, 28 MP3 e 44 hashes.')
+          PY
+      - name: Instalar ferramentas públicas
+        run: |
+          npm install --no-save --package-lock=false playwright@1.52.0 lighthouse@12.6.0
+          npx playwright install --with-deps chromium
+      - name: E2E baseline e candidata
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > quality-reports/server.log 2>&1 &
+          cat > verify.cjs <<'JS'
+          const assert=require('node:assert/strict');
+          const {chromium}=require('playwright');
+          const fs=require('node:fs');
+          const root='http://127.0.0.1:4173/';
+          (async()=>{
+            const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
+            const data=[];
+            for(const name of ['baseline.html','index.html']){
+              const p=await b.newPage({viewport:{width:390,height:844}});
+              const errors=[];p.on('pageerror',e=>errors.push(e.message));
+              await p.goto(root+name+'#sumario');
+              await p.locator('#toc .toc-card').first().waitFor({state:'attached',timeout:30000});
+              const chapters=await p.locator('#toc .toc-card').evaluateAll(a=>a.map(x=>({href:x.getAttribute('href'),title:x.querySelector('h3').textContent})));
+              assert.equal(chapters.length,28);
+              assert.equal(await p.locator('#toc .toc-group').count(),7);
+              const content=[];
+              for(const ch of chapters){
+                await p.goto(root+name+ch.href);
+                await p.locator('#readerView.active #audioPlay').waitFor();
+                await p.waitForFunction(title=>document.querySelector('#title').textContent===title,ch.title);
+                content.push(await p.locator('#article').evaluate(el=>{const c=el.cloneNode(true);c.querySelector('.audio-guide')?.remove();return c.innerHTML}));
+                await p.locator('#audioPlay').click();
+                await p.waitForFunction(()=>typeof chapterAudio!=='undefined'&&chapterAudio&&chapterAudio.currentTime>0&&!chapterAudio.paused,{},{timeout:20000});
+                await p.locator('#audioStop').click();
+              }
+              assert.deepEqual(errors,[]);
+              data.push({chapters,content});
+              await p.close();
+            }
+            assert.deepEqual(data[0],data[1],'Conteúdo original divergente');
+            for(const width of [320,390,768,1024,1440]){
+              const p=await b.newPage({viewport:{width,height:900}});
+              const errors=[];p.on('pageerror',e=>errors.push(e.message));
+              await p.goto(root+'index.html');
+              await p.locator('#heroTitle').waitFor({state:'visible'});
+              assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+              await p.screenshot({path:'quality-reports/home-'+width+'.png',fullPage:true});
+              await p.locator('.journey-card[href="#pacientes"]').click();
+              await p.locator('#patientTitle').waitFor({state:'visible'});
+              await p.locator('.journey-card[href="#sumario"]').click();
+              await p.locator('#toggleParts').click();
+              assert.equal(await p.locator('#toc details[open]').count(),7);
+              await p.locator('#homeSearch').fill('insonia');
+              await p.locator('#homeResults a').first().waitFor();
+              await p.locator('#startBtn').click();
+              await p.locator('#readerView.active #article').waitFor();
+              const first=await p.locator('#title').textContent();
+              await p.locator('#favoriteToggle').click();
+              assert.equal(await p.locator('#favoriteToggle').getAttribute('aria-pressed'),'true');
+              await p.locator('#fontUp').click();
+              await p.locator('#themeToggle').click();
+              await p.locator('#next').click();
+              await p.waitForFunction(t=>document.querySelector('#title').textContent!==t,first);
+              await p.locator('#prev').click();
+              await p.waitForFunction(t=>document.querySelector('#title').textContent===t,first);
+              assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+              await p.screenshot({path:'quality-reports/reader-'+width+'.png'});
+              await p.locator('.reader-options a[href="#sumario"]').click();
+              await p.locator('#resumeHint').waitFor({state:'visible'});
+              assert.deepEqual(errors,[]);
+              await p.close();
+            }
+            fs.writeFileSync('quality-reports/e2e.json',JSON.stringify({baselineChapters:28,candidateChapters:28,audioPlaybackEach:28,textsIdentical:true,viewports:[320,390,768,1024,1440]},null,2));
+            await b.close();
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+          node verify.cjs
+      - name: Lighthouse mobile e desktop
+        run: |
+          python3 -m http.server 4174 --bind 127.0.0.1 >/tmp/clinic-http.log 2>&1 &
+          export CHROME_PATH="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+          for preset in mobile desktop; do
+            args=()
+            if [ "$preset" = desktop ]; then args+=(--preset=desktop); fi
+            npx lighthouse http://127.0.0.1:4174/index.html "${args[@]}" --chrome-flags="--headless --no-sandbox" --only-categories=performance,accessibility,best-practices,seo --output=json --output-path="quality-reports/lighthouse-$preset.json" --quiet
+          done
+          node - <<'JS'
+          const fs=require('node:fs');let pass=true;
+          for(const p of ['mobile','desktop']){
+            const r=JSON.parse(fs.readFileSync('quality-reports/lighthouse-'+p+'.json'));
+            const s=Object.fromEntries(Object.entries(r.categories).map(([k,v])=>[k,Math.round(v.score*100)]));console.log(p,s);
+            if(Object.values(s).some(v=>v<95))pass=false;
+          }
+          if(!pass)process.exit(1);
+          JS
+      - name: Guardar evidências
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: clinica-ux-132
+          path: quality-reports
+          retention-days: 7
