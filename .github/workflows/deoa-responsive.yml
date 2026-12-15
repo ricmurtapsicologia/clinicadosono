@@ -2,22 +2,51 @@ name: DEOA smoke and responsive E2E
 on:
   pull_request:
     branches: [main]
-    paths: ['index.html', 'payload3/**', 'payload4/**', 'audio/**', '.github/workflows/deoa-responsive.yml', 'tools/deoa-responsive.cjs']
+    paths: ['index.html', 'payload3/**', 'payload4/**', 'audio/**', 'assets/premium/**', '.github/workflows/deoa-responsive.yml', 'tools/deoa-responsive.cjs', 'tools/vendor-premium-images.py']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Vendor licensed photos on editorial branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'deoa/sono-premium-20261215'
+        run: |
+          python3 -m pip install Pillow
+          python3 tools/vendor-premium-images.py
+          git add assets/premium/*.webp
+          if ! git diff --cached --quiet; then
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "assets: fotografias WebP locais com licença"
+            git push origin HEAD:refs/heads/deoa/sono-premium-20261215
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-save playwright @axe-core/playwright
+      - run: npm install --no-save playwright @axe-core/playwright lighthouse
       - run: npx playwright install --with-deps chromium
       - run: |
           python3 -m http.server 8000 > /tmp/sono-http.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://localhost:8000/ >/dev/null && break; sleep 1; done
           node tools/deoa-responsive.cjs
+      - name: Lighthouse lab scores
+        run: |
+          python3 -m http.server 8001 > /tmp/sono-lh.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://localhost:8001/ >/dev/null && break; sleep 1; done
+          mkdir -p reports
+          export CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          npx lighthouse http://localhost:8001/ --quiet --chrome-flags="--headless --no-sandbox" --output=json --output-path=reports/mobile.json
+          npx lighthouse http://localhost:8001/ --quiet --preset=desktop --chrome-flags="--headless --no-sandbox" --output=json --output-path=reports/desktop.json
+          node -e "for(const f of ['mobile','desktop']){const c=require('./reports/'+f+'.json').categories; console.log(f, Object.fromEntries(Object.entries(c).map(([k,v])=>[k,Math.round(v.score*100)]))); for(const k of ['performance','accessibility','best-practices','seo']) if(c[k].score<.95) process.exitCode=1;}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deoa-lighthouse
+          path: reports/
+          if-no-files-found: ignore
