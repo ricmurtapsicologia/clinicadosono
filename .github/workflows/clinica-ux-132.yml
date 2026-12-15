@@ -59,8 +59,20 @@ jobs:
             for(const name of ['baseline.html','index.html']){
               const p=await b.newPage({viewport:{width:390,height:844}});
               const errors=[];p.on('pageerror',e=>errors.push(e.message));
-              await p.goto(root+name+'#sumario');
-              await p.locator('#toc .toc-card').first().waitFor({state:'attached',timeout:30000});
+              p.on('console',m=>{if(m.type()==='error'||m.type()==='warning')console.log(name,'CONSOLE',m.text())});
+              p.on('pageerror',e=>console.log(name,'PAGEERROR',e.stack||e.message));
+              p.on('requestfailed',q=>console.log(name,'REQUESTFAILED',q.url(),q.failure()));
+              p.on('response',q=>{if(q.status()>=400)console.log(name,'HTTP',q.status(),q.url())});
+              console.log('Testing',name);
+              try {
+                await p.goto(root+name+'#sumario',{waitUntil:'domcontentloaded'});
+                await p.locator('#toc .toc-card').first().waitFor({state:'attached',timeout:30000});
+              } catch(e) {
+                console.log('BOOT DIAGNOSTIC',name,await p.evaluate(()=>({url:location.href,loading:document.querySelector('#loading')?.innerText,appHidden:document.querySelector('#app')?.hidden,ready:document.readyState,docs:typeof DOCS==='undefined'?null:DOCS.length,gzip:typeof DecompressionStream})).catch(e=>String(e)));
+                await p.screenshot({path:'quality-reports/boot-'+name+'.png',fullPage:true}).catch(()=>{});
+                fs.writeFileSync('quality-reports/boot-'+name+'.html',await p.content());
+                throw e;
+              }
               const chapters=await p.locator('#toc .toc-card').evaluateAll(a=>a.map(x=>({href:x.getAttribute('href'),title:x.querySelector('h3').textContent})));
               assert.equal(chapters.length,28);
               assert.equal(await p.locator('#toc .toc-group').count(),7);
