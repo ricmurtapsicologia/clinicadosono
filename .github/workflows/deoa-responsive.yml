@@ -2,7 +2,7 @@ name: DEOA smoke and responsive E2E
 on:
   pull_request:
     branches: [main]
-    paths: ['index.html', 'payload3/**', 'payload4/**', 'audio/**', 'assets/premium/**', '.github/workflows/deoa-responsive.yml', 'tools/deoa-responsive.cjs', 'tools/vendor-premium-images.py']
+    paths: ['index.html', 'payload3/**', 'payload4/**', 'audio/**', 'assets/premium/**', 'assets/design/**', '.github/workflows/deoa-responsive.yml', 'tools/deoa-responsive.cjs', 'tools/vendor-premium-images.py']
   workflow_dispatch:
 permissions:
   contents: read
