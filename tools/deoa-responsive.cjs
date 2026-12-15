@@ -13,6 +13,12 @@ fs.mkdirSync('reports/visual',{recursive:true});
   await page.locator('.toc-card').first().waitFor({timeout:30000});
   assert.equal(await page.locator('.toc-card').count(),28); assert.equal(await page.locator('.toc-group').count(),7); for(const path of ['night-640','night-1280','morning-640','book-640']){const res=await page.request.head('http://localhost:8000/assets/premium/'+path+'.webp');assert(res.ok(),'missing photo '+path)}
   await page.waitForFunction(()=>document.querySelector('.cover-photo')?.naturalWidth>0);
+  assert.equal(await page.locator('svg.cover-art,svg.patient-art').count(),0,'editorial illustrations must not compete with photographs');
+  const photoPaths = await page.locator('.cover-photo,.journey-card img').evaluateAll(nodes=>nodes.map(n=>new URL(n.currentSrc||n.src,location.href).pathname.split('/').pop()));
+  assert.deepEqual(photoPaths,[width<=600?'night-640.webp':'night-1280.webp','morning-640.webp','book-640.webp'],'photographic inventory changed');
+  const crypto=require('node:crypto');
+  for(const [name,expected] of Object.entries({'night-640.webp':'0374423ebf0501769dc7f5434039cbb94916ee94','night-1280.webp':'891452378a727cd9402694a68c1df2c0ae4f6431','morning-640.webp':'0acc6b5067137cb1667229f22ea811d505a7f9d7','book-640.webp':'d0d2d3163a7fbd5dc9015ae4bfa3e67ca365d366'})){const b=fs.readFileSync('assets/premium/'+name);const hash=crypto.createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');assert.equal(hash,expected,'unreviewed photograph replacement '+name)}
+
   assert.equal(await page.locator('.hero').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(16, 24, 40)');
   const copy=await page.locator('.hero-copy').boundingBox(), cover=await page.locator('.cover').boundingBox();
   assert(copy&&cover);
@@ -20,7 +26,7 @@ fs.mkdirSync('reports/visual',{recursive:true});
   else assert(copy.y+copy.height<=cover.y+1,'mobile: copy must precede photo');
   for(const photo of await page.locator('.journey-card img').all()){await photo.scrollIntoViewIfNeeded();await photo.evaluate(img=>img.decode());assert(await photo.evaluate(img=>img.naturalWidth>0));}
   await page.evaluate(()=>scrollTo(0,0));
-  await page.screenshot({path:'reports/visual/home-'+width+'x'+height+'.png',fullPage:false,animations:'disabled'});
+  await page.screenshot({path:'reports/visual/home-'+width+'x'+height+'.png',fullPage:true,animations:'disabled'});
   if(width===390||width===1366){const home=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();console.log('Home accessibility:',JSON.stringify(home.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target)}))));assert.equal(home.violations.filter(v=>['critical','serious'].includes(v.impact)).length,0,'home accessibility violations');}
   await page.locator('.hero-copy a[href="#pacientes"]').click();
   await page.waitForURL('**/#pacientes');
