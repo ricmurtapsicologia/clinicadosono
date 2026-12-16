@@ -1,7 +1,7 @@
 name: Clínica do Sono 1.3.2 — gates de regressão
 on:
   push:
-    branches: ['deoa/ux-1.3.2-20261215']
+    branches: ['deoa/ux-1.3.2-20261215', 'deoa/ux-1.3.4-homologacao']
   workflow_dispatch:
 permissions:
   contents: read
@@ -123,6 +123,8 @@ jobs:
               await p.locator('.journey-card[href="#pacientes"]').click();
               await p.locator('#patientTitle').waitFor({state:'visible'});
               await p.locator('.journey-card[href="#sumario"]').click();
+              assert.equal(await p.locator('#toc details[open]').count(),0);
+              assert.equal(await p.locator('meta[property="og:image"]').getAttribute('content'),'https://ricmurtapsicologia.github.io/clinicadosono/photos-approved/7749049.jpg');
               await p.locator('#toggleParts').click();
               assert.equal(await p.locator('#toc details[open]').count(),7);
               await p.locator('#homeSearch').fill('insonia');
@@ -142,6 +144,7 @@ jobs:
               await p.screenshot({path:'quality-reports/reader-'+width+'.png'});
               await p.locator('.reader-options a[href="#sumario"]').click();
               await p.locator('#resumeHint').waitFor({state:'visible'});
+              assert.equal(await p.locator('#toc details[open]').count(),0);
               assert.deepEqual(errors,[]);
               await p.close();
             }
