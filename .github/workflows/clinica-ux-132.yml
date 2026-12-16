@@ -26,7 +26,28 @@ jobs:
           root=pathlib.Path('.')
           old=(root/'baseline.html').read_text()
           new=(root/'index.html').read_text()
-          assert re.findall(r'<img\b[^>]*>',old)==re.findall(r'<img\b[^>]*>',new)
+          original_imgs=re.findall(r'<img\b[^>]*>',old)
+          candidate_imgs=re.findall(r'<img\b[^>]*>',new)
+          assert len(original_imgs)==len(candidate_imgs)==4
+          assert original_imgs[0]==candidate_imgs[0] and original_imgs[3]==candidate_imgs[3]
+          photos=json.loads((root/'photos-approved/manifest.json').read_text())
+          expected={'7749049':'9b470290b76818f9e1e5e2d774e34702f19c33dbc4cbdd7c17aba413b8a8fcaa','7176320':'b2809c54cff9e6ca4ec9c4bcafa532c3b56eb24ef048e698694fcc8943c82470'}
+          assert set(photos)==set(expected)
+          for i,id in enumerate(('7749049','7176320'),1):
+              source=photos[id]['source']
+              assert source==f'https://images.pexels.com/photos/{id}/pexels-photo-{id}.jpeg?auto=compress&cs=tinysrgb&w=960'
+              assert source.replace('&','&amp;') in original_imgs[i]
+              assert hashlib.sha256((root/f'photos-approved/{id}.jpg').read_bytes()).hexdigest()==photos[id]['original_sha256']==expected[id]
+              for width in (480,960):
+                  p=root/f'photos-approved/{id}-{width}.webp'
+                  assert p.read_bytes()[:4]==b'RIFF' and p.read_bytes()[8:12]==b'WEBP'
+                  assert hashlib.sha256(p.read_bytes()).hexdigest()==photos[id]['variants'][str(width)]['sha256']
+              if original_imgs[i]!=candidate_imgs[i]:
+                  assert f'src="photos-approved/{id}-960.webp"' in candidate_imgs[i]
+                  assert f'photos-approved/{id}-480.webp 480w' in candidate_imgs[i]
+                  assert re.search(r'alt="([^"]*)"',original_imgs[i]).group(1)==re.search(r'alt="([^"]*)"',candidate_imgs[i]).group(1)
+                  assert f"this.src='photos-approved/{id}.jpg'" in candidate_imgs[i]
+          print('PASS: origem, hashes e identidade das duas fotografias aprovadas.')
           names=re.findall(r"'([^']+)'",re.search(r'const names=\[(.*?)\]',old).group(1))
           b=''.join(''.join((root/n).read_text().split()) for n in names)
           assert len(b)==90432
@@ -91,6 +112,7 @@ jobs:
               await p.close();
             }
             assert.deepEqual(data[0],data[1],'Conteúdo original divergente');
+            console.log('PASS: E2E 28 textos idênticos e reprodução dos 28 áudios nas duas versões');
             for(const width of [320,390,768,1024,1440]){
               const p=await b.newPage({viewport:{width,height:900}});
               const errors=[];p.on('pageerror',e=>errors.push(e.message));
